@@ -1,11 +1,4 @@
-
-from capsul.datasel.data_selector import DataSelector, get_data_selector
-import capsul.info as cinfo
-import os.path as osp
-
-
-class MorphologistInputsSelector(DataSelector):
-    ''' Specialized :py:class:`~capsul.datasel.data_selector.DataSelector` for
+''' Specialized :py:class:`~capsul.datasel.data_selector.DataSelector` for
     Morphologist input
 
     This selector supports several input shapes: list of files, raw bids
@@ -36,6 +29,26 @@ class MorphologistInputsSelector(DataSelector):
                     '/home/charles-axel/data/morphee.ima'],
             metadata=[{'subject': 'hericart'}, {'subject': 'guillaumot'}]
 
+    For a more general usage, the ``metadata`` parameter, normally used for
+    attributes assignatment, can be used instread of ``data_filters`` when
+    parsing an input directory. ``metadata`` is a list of dictionaries: values
+    will be merged (with a "or" operator (``|`` in regex expression) to form a
+    data filter. This way all cases can be addressed using ``source`` and
+    ``metadata`` for instance after commandline parsing::
+
+        sel = data_selector.get_data_selector(
+            None, type='morpho_inputs',
+            source=['/home/charles-axel/data/morphologist'])
+        data = sel.get_data(metadata=[
+            {'subject': 'a', 'session', 'ses-0},
+            {'subject': '^guillaumot$'},
+        ])
+
+    will produce the same as::
+
+        data = sel.get_data(data_filters={
+            '.*': {'subject': 'a|(^guillaumot$)', 'session', 'ses-0}})
+
     If looking for Morphologist outputs, use the ``morpho_outputs`` selector,
     and specify data types::
 
@@ -61,6 +74,17 @@ class MorphologistInputsSelector(DataSelector):
             data_types=[
                 'morphologist.capsul.morphologist.Morphologist.left_graph',
                 'morphologist.capsul.morphologist.Morphologist.right_labelled_graph'])
+'''
+
+from capsul.datasel.data_selector import DataSelector, get_data_selector
+import capsul.info as cinfo
+import os.path as osp
+import traits.api as traits
+
+
+class MorphologistInputsSelector(DataSelector):
+    ''' Seelctor for Morphologist inputs (raw files or already organized as
+        Morphologist directory tree)
     '''
 
     selector_name = 'morpho_inputs'
@@ -78,6 +102,12 @@ class MorphologistInputsSelector(DataSelector):
             self.data_types = [
                 'morphologist.capsul.morphologist.Morphologist.imported_t1mri']
         self.metadata = kwargs.get('metadata')
+
+    def check_parameters(self):
+        if self.data_types in (None, traits.Undefined):
+            self.data_types = [
+                'morphologist.capsul.morphologist.Morphologist.imported_t1mri']
+        super().check_parameters()
 
     def find_data(self):
         '''
@@ -149,7 +179,7 @@ class MorphologistInputsSelector(DataSelector):
         dbfile = osp.join(
             input_directory,
             f'capsul-{cinfo.version_major}.{cinfo.version_minor}.sqlite')
-        print('dbfile:', dbfile)
+        # print('dbfile:', dbfile)
         if osp.exists(dbfile):
             foms = [None]
         else:
@@ -180,26 +210,26 @@ class MorphologistInputsSelector(DataSelector):
                 }
                 if dbfile is not None:
                     sel_dict['database_sqlite'] = dbfile
-            attributes = [data_filters[0]]
+
+            if self.metadata and not any(data_filters):
+                data_filters = self.data_filters_from_metadata()
+
+            # print('data_filters:', data_filters)
+
+            attributes = data_filters[0]
             if attributes:
-                afilt = {}
-                for att in attributes:
-                    for k, v in att.items():
-                        if k not in afilt:
-                            afilt[k] = v
-                        if v not in afilt[k].split('|'):
-                            afilt[k] = f'{afilt[k]}|{v}'
-                sel_dict['data_filters'] = {'.*': afilt}
-            print(fom, ': sel_dict:', sel_dict)
+                sel_dict['data_filters'] = {'.*': attributes}
+
+            # print(fom, ': sel_dict:', sel_dict)
             sel = get_data_selector(
                 database=input_directory,
                 engine=engine,
                 fom=fom,
                 **sel_dict
             )
-            print('input_directory:', input_directory)
-            print('sel bids:', sel)
-            print('filter:', sel.data_filters)
+            # print('input_directory:', input_directory)
+            # print('sel:', sel)
+            # print('filter:', sel.data_filters)
             self.upstream_selector = sel
             data = sel.get_data()
             if len(data[0][1]) != 0:
@@ -208,6 +238,20 @@ class MorphologistInputsSelector(DataSelector):
 
         print('no input data found...')
         return data  # empty if we get here...
+
+    def data_filters_from_metadata(self):
+        ''' Transform metadata (list of attributes dicts) to data filter
+        (single dict)
+        '''
+        filter = {}
+        for meta in self.metadata:
+            for k, v in meta.items():
+                fv = filter.setdefault(k, [])
+                if v not in fv:
+                    fv.append(v)
+        for k, v in filter.items():
+            filter[k] = '|'.join(f'({x})' for x in v)
+        return [filter] * len(self.data_types)
 
     def parse_json(self, data_filters):
         sel_dict = {
@@ -234,6 +278,8 @@ class MorphologistInputsSelector(DataSelector):
 
 
 class MorphologistOutputsSelector(MorphologistInputsSelector):
+    ''' Selector for Morphologist outputs,n from an organized directory tree
+    '''
 
     selector_name = 'morpho_outputs'
 
@@ -245,6 +291,8 @@ class MorphologistOutputsSelector(MorphologistInputsSelector):
         '''
 
         data_filters = self.prepare_filters()
+        if self.metadata and not any(data_filters):
+            data_filters = self.data_filters_from_metadata()
 
         data_directory = None
         if not self.source:
