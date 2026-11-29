@@ -11,11 +11,10 @@
 # All configuration values have a default; values that are commented out
 # serve to show the default.
 
-from __future__ import print_function
-from __future__ import absolute_import
 import sys
 import os
 import subprocess
+import capsul.info as cinfo
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
@@ -58,6 +57,7 @@ except:
 anatomist_version = aims_version
 bv_release_version = aims_version
 bv_release_fullversion = aims_fullversion
+capsul_version = f'{cinfo.version_major}.{cinfo.version_minor}'
 
 
 # -- General configuration -----------------------------------------------------
@@ -307,6 +307,10 @@ extlinks = {
 
 docpath = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
     brainvisa.__file__))), 'share', 'doc')
+if not os.path.exists(docpath):
+    docpath = os.path.join(os.path.dirname(os.path.dirname(
+        os.path.dirname(os.path.dirname(os.path.dirname(soma.__file__))))),
+        'share', 'doc')
 
 intersphinx_mapping = {
     'somabase': (os.path.join(docpath, 'soma-base-' + somabase_version +
@@ -318,7 +322,9 @@ intersphinx_mapping = {
     'somaworkflow': (os.path.join(docpath, 'soma-workflow-'
                                   + somaworkflow_version + '/sphinx'), None),
     'python': ('https://docs.python.org/%d.%d' % sys.version_info[:2], None),
+    'capsul': (os.path.join(docpath, f'capsul-{capsul_version}'), None),
 }
+print('capsul path:', os.path.join(docpath, f'capsul-{capsul_version}'))
 
 # generate pipeline and processes docs
 #sphinx_dir = sys.argv[-1]  # TODO: secure this - maybe not always OK
