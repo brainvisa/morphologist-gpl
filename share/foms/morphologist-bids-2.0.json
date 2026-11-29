@@ -69,6 +69,9 @@
                     "Aims readable volume formats"
                 ]
             ],
+            "t1mri_referential": [[
+                "output:{reg}/{sub}_T1w",
+                ["Referential"]]],
             "reoriented_t1mri":
                 [["output:{acquisition}/{sub}_desc-conform_T1w",
                 "Aims writable volume formats"]],
@@ -1597,7 +1600,10 @@
                     "output:{acquisition}/{sub}_desc-conform_T1w",
                     "Aims readable volume formats"
                 ]
-            ]
+            ],
+            "referential": [[
+                "output:{reg}/{sub}_T1w",
+                ["Referential"]]],
         },
 
         "SulciGraph": {
