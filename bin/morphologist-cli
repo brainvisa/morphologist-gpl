@@ -15,6 +15,19 @@ from morphologist.datasel import morpho_selector
 morphologist_version = morphologist.info.__version__.rsplit(".", 1)[0]
 
 
+def filter_attribus(attributes, fom):
+    removed = {'database_qc_status'}
+    if fom == 'morphologist-bids-2.0':
+        removed.add('center')
+    print('fom:', fom)
+    print('removed:', removed)
+    attributes = [
+        {k: v for k, v in atts.items() if k not in removed}
+        for atts in attributes]
+
+    return attributes
+
+
 def morphologist(
     mri, output_dir, input_dir=None, subjects_atts=[], pipeline="morphologist",
     variant=morphologist_version, capsul_args=[], morpho_args=[],
@@ -56,6 +69,17 @@ def morphologist(
     if input_dir:
         conf_options += ['-i', input_dir]
 
+    fom_args = []
+    out_fom = 'morpho-deepsulci-bids-2.0'
+    for flag in ('--of', '--out-fom'):
+        if flag in capsul_args:
+            out_fom = capsul_args[capsul_args.index(flag) + 1]
+            break
+    else:
+        fom_args = ['--of', 'morpho-deepsulci-bids-2.0']
+
+    subjects_atts = filter_attribus(subjects_atts, out_fom)
+
     iter_options = []
     if len(mri) > 1 or len(subjects_atts) > 1:
         iter_options = ["-I", "t1mri"]
@@ -94,8 +118,7 @@ def morphologist(
 
     capsul_cmd = [sys.executable, "-m", "capsul"] \
         + conf_options \
-        + ['--opengl', '--if', input_fom,
-           '--of', 'morpho-deepsulci-bids-2.0'] \
+        + ['--opengl', '--if', input_fom] + fom_args \
         + iter_options + subjects_args + capsul_args \
         + ["morphologist.capsul.morphologist"] + t1mri_args + morpho_args
 
@@ -132,7 +155,7 @@ def parse_inputs(mris, output_dir, attributes=None, fom=None):
     )
 
     data = sel.get_data()
-    return sel.database, data
+    return sel, data
 
 
 description = f"""Process one or several T1 MR image(s) with
@@ -276,8 +299,11 @@ for flag in ('--if', '--input-fom'):
         i = capsul_args.index(flag)
         input_fom = capsul_args[i + 1]
 
-input_dir, input_data = parse_inputs(mris, args.output_dir, attributes,
-                                     fom=input_fom)
+sel, input_data = parse_inputs(mris, args.output_dir, attributes,
+                               fom=input_fom)
+input_dir = sel.database
+input_fom = sel.fom
+
 # print('inputs:')
 # print(input_data)
 if len(input_data[0][1]) == 0:

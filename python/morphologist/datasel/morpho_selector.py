@@ -164,7 +164,9 @@ class MorphologistInputsSelector(DataSelector):
         self.upstream_selector = sel
         sel.set_parameters(data_filters=self.data_filters)
         self.check_parameters()
-        return sel.find_data()
+        data = sel.find_data()
+        self.fom = sel.fom
+        return data
 
     def parse_input_dir(self, data_filters):
         input_directory = self.database
@@ -234,6 +236,7 @@ class MorphologistInputsSelector(DataSelector):
             data = sel.get_data()
             if len(data[0][1]) != 0:
                 print('found input data using FOM', sel.fom)
+                self.fom = sel.fom
                 return data
 
         print('no input data found...')
