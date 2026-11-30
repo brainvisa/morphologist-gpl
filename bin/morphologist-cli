@@ -17,10 +17,6 @@ morphologist_version = morphologist.info.__version__.rsplit(".", 1)[0]
 
 def filter_attribus(attributes, fom):
     removed = {'database_qc_status'}
-    if fom == 'morphologist-bids-2.0':
-        removed.add('center')
-    print('fom:', fom)
-    print('removed:', removed)
     attributes = [
         {k: v for k, v in atts.items() if k not in removed}
         for atts in attributes]
