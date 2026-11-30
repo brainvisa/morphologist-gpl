@@ -3,12 +3,9 @@ import argparse
 import pathlib
 import sys
 import textwrap
-import os.path as osp
 import subprocess
-from capsul.api import capsul_engine
 from capsul.datasel import data_selector
 import morphologist.info
-import capsul.info as cinfo
 from morphologist.datasel import morpho_selector
 
 
