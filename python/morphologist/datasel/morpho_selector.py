@@ -1,4 +1,5 @@
-''' Specialized :py:class:`~capsul.datasel.data_selector.DataSelector` for
+''' :class:`MorphologistInputsSelector`:
+    Specialized :py:class:`~capsul.datasel.data_selector.DataSelector` for
     Morphologist input
 
     This selector supports several input shapes: list of files, raw bids
@@ -7,7 +8,8 @@
 
     It allows to filter, and to assign attributes for files list.
 
-    Directory parsing iterate through several FOM models until it actually
+    Directory parsing iterate through several
+    :py:mod:`FOM definitions <soma.fom>` models until it actually
     finds data, so the user doesn't really need to know.
 
     The real job is a combination of existing DataSelectors. The main inputs
@@ -60,7 +62,7 @@
                 'morphologist.capsul.morphologist.Morphologist.right_labelled_graph'])
         data = sel.get_data()
 
-    To reuse selectios as dicts or JSON files::
+    To reuse selections as dicts or JSON files::
 
         import json
         with open('graphs.json', 'w') as f:
