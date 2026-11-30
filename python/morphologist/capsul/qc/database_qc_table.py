@@ -44,6 +44,7 @@ import os.path as osp
 import tempfile
 import time
 import datetime
+import re
 
 
 wkhtmltopdf = shutil.which('wkhtmltopdf')
@@ -177,7 +178,7 @@ class DatabaseQcTable(Process):
             type_labels=self.type_labels,
             index_status=self.index_status,
             status_for_type=self.status_for_type)
-        data = list(self.data_selector.get_data())
+        data = self.data_selector.get_data()
         t1 = time.time()
 
         if len(data) == 0:
@@ -216,21 +217,25 @@ class DatabaseQcTable(Process):
                 else:
                     elements[row][elem_col] = [element, item_d]
 
-        # print('filter status:', self.data_selector.need_status, self.status_filters)
+        # print('filter status:', self.data_selector.need_status, self.data_selector.status_filters)
         if self.data_selector.need_status:
             # filter out by status
             todel = []
+            resfilt = [
+                re.compile(sfilt) if sfilt else None
+                for sfilt in self.data_selector.status_filters]
+
             for row, items in enumerate(elements):
                 # print(items)
-                for c, sfilt in enumerate(self.status_filters):
+                for c, sfilt in enumerate(resfilt):
                     if not sfilt:
                         continue
                     if not items[c]:
-                        if sfilt != 'absent':
+                        if not sfilt.match('absent'):
                             # print('not present', row)
                             todel.append(row)
                             break
-                    if sfilt == 'absent' and items[c]:
+                    if sfilt.match('absent') and items[c]:
                         # print('remove absent row:', row, items[c])
                         todel.append(row)
                         break
@@ -241,10 +246,11 @@ class DatabaseQcTable(Process):
                     dtype = self.data_types[c]
                     for item in citems:
                         status = DataSelector.status_str[
-                            self.file_status(item['path'], dtype)]
-                        if status == sfilt:
+                            self.data_selector.file_status(item['path'],
+                                                           dtype)]
+                        if sfilt.match(status):
                             fitems.append(item)
-                    if len(fitems) == 0 and sfilt != 'absent':
+                    if len(fitems) == 0 and not sfilt.match('absent'):
                         # print('del fitems', row, ':', fitems)
                         todel.append(row)
                         break
