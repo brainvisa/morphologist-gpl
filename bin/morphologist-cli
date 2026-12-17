@@ -9,7 +9,8 @@ import morphologist.info
 from morphologist.datasel import morpho_selector
 
 
-morphologist_version = morphologist.info.__version__.rsplit(".", 1)[0]
+# we are still using 6.0 even when Morphologist current version is 6.1
+morphologist_version = f'{morphologist.info.__version__.split(".", 1)[0]}.0'
 
 
 def filter_attribus(attributes, fom):
